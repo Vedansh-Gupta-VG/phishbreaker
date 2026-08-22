@@ -7,6 +7,5 @@ data/raw/
 data/processed/
 data/logs/
 .pytest_cache/
-# The model file is massive (~1GB) so it must be ignored for GitHub unless using LFS.
-phishguard_model.pkl
-phishguard_model_*.pkl
+# The model is now 12MB (restricted depth) so it can be safely committed.
+!phishguard_model.pkl

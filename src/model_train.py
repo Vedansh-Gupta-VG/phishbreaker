@@ -84,10 +84,10 @@ def tune_hyperparameters(X_train: pd.DataFrame, y_train: pd.Series) -> dict:
     )
 
     param_dist = {
-        "n_estimators": [150, 250, 300, 400],
-        "max_depth": [None, 10, 20, 30, 40],
-        "min_samples_leaf": [1, 2, 4, 8],
-        "min_samples_split": [2, 5, 10],
+        "n_estimators": [50, 80, 100],
+        "max_depth": [10, 15, 20],
+        "min_samples_leaf": [2, 4, 8],
+        "min_samples_split": [5, 10],
         "max_features": ["sqrt", "log2"],
     }
 
@@ -120,8 +120,12 @@ def main():
 
     print("Class distribution:\n", df["label"].value_counts())
 
-    feature_df = build_feature_frame(df)
-    feature_df.to_csv(PROCESSED_PATH, index=False)
+    if os.path.exists(PROCESSED_PATH):
+        print("Using cached features...")
+        feature_df = pd.read_csv(PROCESSED_PATH)
+    else:
+        feature_df = build_feature_frame(df)
+        feature_df.to_csv(PROCESSED_PATH, index=False)
 
     X = feature_df.drop(columns=["label"] + DROP_COLUMNS, errors="ignore")
     y = feature_df["label"]
@@ -131,7 +135,8 @@ def main():
         X, y, test_size=0.2, random_state=42, stratify=y
     )
 
-    best_params = tune_hyperparameters(X_train, y_train)
+    # Bypass lengthy tuning for a fast, tiny model
+    best_params = {"n_estimators": 50, "max_depth": 15, "min_samples_leaf": 4}
 
     print(
         f"\nTraining final Random Forest on the full {len(X_train)}-row training set "
