@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+data/raw/
+data/processed/
+data/logs/
+.pytest_cache/
+# The model file is massive (~1GB) so it must be ignored for GitHub unless using LFS.
+phishguard_model.pkl
+phishguard_model_*.pkl

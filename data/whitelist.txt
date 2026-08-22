@@ -1,0 +1,6 @@
+google.com
+microsoft.com
+apple.com
+github.com
+amazon.com
+httpforever.com

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PhishBreaker - AI Phishing URL Detector</title>
+  <meta name="description" content="Check any URL for phishing risk using a machine learning model combined with VirusTotal threat intelligence.">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <path d="M16 2 L28 7 V15 C28 22.5 23 27.5 16 30 C9 27.5 4 22.5 4 15 V7 Z" fill="url(#brandGrad)"/>
+        <path d="M11 16.5 L14.3 19.8 L21 12.5" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <defs>
+          <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#6366f1"/>
+            <stop offset="100%" stop-color="#10b981"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <span class="brand-name">PhishBreaker</span>
+    </div>
+    {% if not status.loaded %}
+      <span class="badge badge-warn" title="{{ status.error }}">Model not loaded, heuristic mode</span>
+    {% else %}
+      <span class="badge badge-ok">Model ready</span>
+    {% endif %}
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Is this URL safe?</h1>
+      <p class="subtitle">
+        Paste any link below. We combine a machine-learning classifier with live
+        threat-intelligence lookups to score it from 0 (dangerous) to 100 (safe).
+      </p>
+
+      <form id="check-form" class="url-form" autocomplete="off">
+        <input
+          id="url-input"
+          type="text"
+          name="url"
+          placeholder="https://example.com/login"
+          required
+        >
+        <button type="submit" id="submit-btn">
+          <span class="btn-label">Check URL</span>
+          <span class="btn-spinner" hidden></span>
+        </button>
+      </form>
+
+      <div id="error-box" class="alert error" hidden></div>
+    </section>
+
+    <section id="result-section" class="result-section" hidden>
+      <div class="result-card">
+        <div class="result-header">
+          <div>
+            <span class="result-eyebrow">Verdict</span>
+            <h2 id="result-label" class="result-label"></h2>
+          </div>
+          <div class="gauge-wrap">
+            <svg viewBox="0 0 120 120" class="gauge">
+              <circle cx="60" cy="60" r="52" class="gauge-track"></circle>
+              <circle cx="60" cy="60" r="52" class="gauge-fill" id="gauge-fill"></circle>
+            </svg>
+            <div class="gauge-text">
+              <span id="gauge-score">--</span>
+              <small>/ 100</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="metrics-row">
+          <div class="metric">
+            <span class="metric-label">ML model probability</span>
+            <span class="metric-value" id="metric-model">-</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">VirusTotal score</span>
+            <span class="metric-value" id="metric-vt">-</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Registered domain</span>
+            <span class="metric-value" id="metric-domain">-</span>
+          </div>
+        </div>
+
+        <details class="features-details">
+          <summary>Show extracted features</summary>
+          <div id="features-grid" class="features-grid"></div>
+        </details>
+
+        <a id="vt-link" class="vt-link" href="#" target="_blank" rel="noopener" hidden>
+          View full VirusTotal report
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="vertical-align: -1px;"><path d="M7 17L17 7M17 7H8M17 7V16"/></svg>
+        </a>
+      </div>
+    </section>
+
+    <section class="how-it-works">
+      <h3>How the score is calculated</h3>
+      <div class="cards-grid">
+        <div class="info-card">
+          <svg class="info-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2a5 5 0 00-5 5c0 1.4.6 2.6 1.5 3.5C7.6 11.4 7 12.6 7 14a5 5 0 005 5 5 5 0 005-5c0-1.4-.6-2.6-1.5-3.5.9-.9 1.5-2.1 1.5-3.5a5 5 0 00-5-5z"/><path d="M9.5 9.5h5M9.5 14.5h5M12 5v14"/></svg>
+          <h4>ML classifier</h4>
+          <p>A Random Forest model trained on URL structure, keywords, and entropy features estimates phishing probability.</p>
+        </div>
+        <div class="info-card">
+          <svg class="info-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 4 6 4 9s-1.5 6.3-4 9c-2.5-2.7-4-6-4-9s1.5-6.3 4-9z"/></svg>
+          <h4>Threat intelligence</h4>
+          <p>VirusTotal's aggregated engine results are blended in when available, weighted alongside the model.</p>
+        </div>
+        <div class="info-card">
+          <svg class="info-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+          <h4>Safety guardrails</h4>
+          <p>Submitted URLs are checked against private/internal address ranges before any network lookup runs.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>PhishBreaker: built for security awareness. Not a substitute for your browser's built-in protections.</p>
+    <p class="copyright">&copy; 2026 <a href="https://vedanshgupta.me" target="_blank" rel="noopener noreferrer" class="stealth-link">Vedansh Gupta</a></p>
+  </footer>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
