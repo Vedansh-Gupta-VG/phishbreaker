@@ -11,6 +11,7 @@ import pandas as pd
 from src.config import Config
 from src.feature_extraction import extract_features
 from src.reputation import query_virustotal_url
+from urllib.parse import urlparse
 
 _model = None
 _model_load_error: str | None = None
@@ -42,8 +43,22 @@ if os.path.exists(Config.WHITELIST_PATH):
         _whitelist = set()
 
 
-def is_whitelisted(registered_domain: str) -> bool:
-    return bool(registered_domain) and registered_domain.lower() in _whitelist
+ABUSED_SUBDOMAINS = {"docs", "business", "sites", "forms", "drive", "storage", "firebaseapp", "web", "pages"}
+
+def is_whitelisted(url: str, registered_domain: str, subdomain: str) -> bool:
+    if not registered_domain or registered_domain.lower() not in _whitelist:
+        return False
+    
+    # Ignore whitelist for commonly abused free-hosting subdomains
+    if subdomain and subdomain.lower() in ABUSED_SUBDOMAINS:
+        return False
+        
+    # Ignore whitelist for deep paths (often used to hide phishing payloads)
+    parsed = urlparse(url)
+    if len(parsed.path) > 15:
+        return False
+        
+    return True
 
 
 def model_status() -> dict:
@@ -54,8 +69,17 @@ def model_status() -> dict:
 
 def _compute_safe_score(model_prob, vt_score, weights=None) -> float:
     w_model, w_vt = weights or (Config.ML_WEIGHT, Config.VT_WEIGHT)
+    
     safety_model = 0.5 if model_prob is None else 1.0 - float(model_prob)
-    safety_vt = 0.5 if vt_score is None else 1.0 - float(vt_score)
+    
+    # VirusTotal engines are highly sensitive. Even a small % of engines flagging
+    # a site means it's highly dangerous. We amplify the VT score penalty.
+    if vt_score is None:
+        safety_vt = 0.5
+    else:
+        # If >= 5% of engines flag it, safety is 0. 
+        # Otherwise scale it aggressively (e.g., 3% flags -> 40% safe).
+        safety_vt = 0.0 if float(vt_score) >= 0.05 else max(0.0, 1.0 - (float(vt_score) * 20.0))
     if vt_score is None:
         w_model, w_vt = 1.0, 0.0
     score = (w_model * safety_model + w_vt * safety_vt) / (w_model + w_vt)
@@ -85,8 +109,9 @@ def predict_url(
 
     feats = extract_features(url, include_network=Config.INCLUDE_NETWORK_FEATURES)
     registered = feats.get("registered_domain") or feats.get("domain") or ""
+    subdomain = feats.get("subdomain") or ""
 
-    if is_whitelisted(registered):
+    if is_whitelisted(url, registered, subdomain):
         return {
             "label": "Legitimate",
             "model_prob": 0.0,
