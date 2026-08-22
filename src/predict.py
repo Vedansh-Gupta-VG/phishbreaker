@@ -43,21 +43,20 @@ if os.path.exists(Config.WHITELIST_PATH):
         _whitelist = set()
 
 
-ABUSED_SUBDOMAINS = {"docs", "business", "sites", "forms", "drive", "storage", "firebaseapp", "web", "pages"}
-
 def is_whitelisted(url: str, registered_domain: str, subdomain: str) -> bool:
     if not registered_domain or registered_domain.lower() not in _whitelist:
         return False
     
-    # Ignore whitelist for commonly abused free-hosting subdomains
-    if subdomain and subdomain.lower() in ABUSED_SUBDOMAINS:
-        return False
-        
-    # Ignore whitelist for deep paths (often used to hide phishing payloads)
-    parsed = urlparse(url)
-    if len(parsed.path) > 15:
-        return False
-        
+    sub_lower = subdomain.lower() if subdomain else ""
+    reg_lower = registered_domain.lower()
+
+    # Specifically target abused free-hosting and docs subdomains on Google
+    if reg_lower == "google.com":
+        if sub_lower in {"docs", "business", "sites", "forms", "drive", "storage", "script"}:
+            return False
+            
+    # For all other legitimate domains in the whitelist (like whatsapp.com or github.com),
+    # trust them completely regardless of path length or subdomain.
     return True
 
 
