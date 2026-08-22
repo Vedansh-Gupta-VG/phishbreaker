@@ -24,7 +24,8 @@ def fetch_phishtank(limit=10000):
 def fetch_legitimate(limit=10000):
     print("Fetching legitimate URLs from Tranco (top websites)...")
     response = requests.get("https://tranco-list.eu/top-1m.csv.zip")
-    open("tranco.csv.zip", "wb").write(response.content)
+    with open("tranco.csv.zip", "wb") as f:
+        f.write(response.content)
 
     df = pd.read_csv(
         "tranco.csv.zip", compression="zip", header=None, names=["rank", "domain"]

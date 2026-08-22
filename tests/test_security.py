@@ -15,22 +15,22 @@ def test_public_url_is_safe():
 
 
 def test_localhost_blocked():
-    safe, reason = is_url_safe_to_fetch("http://localhost:5000/admin")
+    safe, _ = is_url_safe_to_fetch("http://localhost:5000/admin")
     assert safe is False
 
 
 def test_loopback_ip_blocked():
-    safe, reason = is_url_safe_to_fetch("http://127.0.0.1/secret")
+    safe, _ = is_url_safe_to_fetch("http://127.0.0.1/secret")
     assert safe is False
 
 
 def test_private_ip_blocked():
-    safe, reason = is_url_safe_to_fetch("http://192.168.1.1/")
+    safe, _ = is_url_safe_to_fetch("http://192.168.1.1/")
     assert safe is False
 
 
 def test_cloud_metadata_ip_blocked():
-    safe, reason = is_url_safe_to_fetch("http://169.254.169.254/latest/meta-data/")
+    safe, _ = is_url_safe_to_fetch("http://169.254.169.254/latest/meta-data/")
     assert safe is False
 
 

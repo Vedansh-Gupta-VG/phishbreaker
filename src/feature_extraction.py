@@ -241,20 +241,25 @@ def extract_basic_features(url: str) -> dict:
         netloc = parsed.netloc or ""
         path = parsed.path or ""
         query = parsed.query or ""
-    except Exception:
+    except ValueError:
         parsed = None
         netloc = ""
         path = ""
         query = ""
 
-    ext = _tld_extractor(url)
-    subdomain = ext.subdomain or ""
-    suffix = ext.suffix or ""
-    registered_domain = (
-        getattr(ext, "top_domain_under_public_suffix", None)
-        or ext.registered_domain
-        or netloc
-    )
+    extracted = _tld_extractor(url)
+    subdomain = extracted.subdomain or ""
+    suffix = extracted.suffix or ""
+    if hasattr(extracted, "top_domain_under_public_suffix"):
+        registered_domain = extracted.top_domain_under_public_suffix
+    else:
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", DeprecationWarning)
+            registered_domain = extracted.registered_domain
+    
+    if not registered_domain:
+        registered_domain = parsed.netloc if parsed else ""
 
     host_for_ip_check = netloc.split(":")[0]
     lower_url = url.lower()

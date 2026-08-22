@@ -38,7 +38,7 @@ if os.path.exists(Config.WHITELIST_PATH):
     try:
         with open(Config.WHITELIST_PATH, "r", encoding="utf8") as f:
             _whitelist = {line.strip().lower() for line in f if line.strip()}
-    except Exception:
+    except OSError:
         _whitelist = set()
 
 
@@ -64,7 +64,7 @@ def _compute_safe_score(model_prob, vt_score, weights=None) -> float:
 
 def predict_url(
     url: str,
-    phishing_threshold: float = None,
+    phishing_threshold: float | None = None,
     include_reputation: bool = True,
 ) -> dict:
     """
@@ -118,7 +118,7 @@ def predict_url(
                 model_prob = float(probs[idx])
             else:
                 model_prob = float(_model.predict(df)[0])
-        except Exception:
+        except (ValueError, IndexError):
             model_prob = None
 
     vt = None
@@ -128,7 +128,7 @@ def predict_url(
             vt = query_virustotal_url(url)
             if isinstance(vt, dict):
                 vt_score = vt.get("vt_score")
-        except Exception:
+        except (AttributeError, TypeError):
             vt = None
 
     safe_score = _compute_safe_score(model_prob, vt_score)

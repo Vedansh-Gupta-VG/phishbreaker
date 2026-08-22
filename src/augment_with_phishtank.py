@@ -52,7 +52,7 @@ def main():
     def is_free_host(url):
         try:
             return extract_basic_features(url)["on_free_hosting_platform"] == 1
-        except Exception:
+        except Exception: # noqa: BLE001
             return False
 
     pt["is_free_host"] = pt["url"].apply(is_free_host)

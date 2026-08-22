@@ -54,7 +54,7 @@ def main():
         overlap = before - len(holdout)
         if overlap:
             print(f"Excluded {overlap} URLs that were already in the training set.")
-    except Exception:
+    except OSError:
         pass
 
     print(

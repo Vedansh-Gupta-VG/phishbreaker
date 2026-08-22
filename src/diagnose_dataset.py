@@ -26,7 +26,7 @@ def has_no_path(url: str) -> bool:
     try:
         parsed = urlparse(url if "://" in url else "https://" + url)
         return (parsed.path or "") in ("", "/")
-    except Exception:
+    except ValueError:
         return False
 
 

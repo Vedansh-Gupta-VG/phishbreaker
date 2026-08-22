@@ -25,7 +25,7 @@ if not VT_API_KEY:
             with open(cfg_path, "r", encoding="utf8") as f:
                 cfg = json.load(f)
             VT_API_KEY = cfg.get("VIRUSTOTAL_API_KEY")
-    except Exception:
+    except (OSError, json.JSONDecodeError):
         VT_API_KEY = None
 
 VT_HEADERS = {"x-apikey": VT_API_KEY} if VT_API_KEY else {}
@@ -96,7 +96,7 @@ def query_virustotal_url(url: str, timeout: int = 10) -> dict | None:
                                     .get("attributes", {})
                                     .get("stats")
                                 )
-                            except Exception:
+                            except (AttributeError, KeyError):
                                 stats = None
                             if stats:
                                 vt_score = _score_from_stats(stats)
@@ -121,5 +121,5 @@ def query_virustotal_url(url: str, timeout: int = 10) -> dict | None:
             return None
     except requests.exceptions.RequestException:
         return None
-    except Exception:
+    except ValueError:
         return None
