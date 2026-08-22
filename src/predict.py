@@ -80,10 +80,12 @@ def _compute_safe_score(model_prob, vt_score, weights=None) -> float:
         # If >= 5% of engines flag it, safety is 0. 
         # Otherwise scale it aggressively (e.g., 3% flags -> 40% safe).
         safety_vt = 0.0 if float(vt_score) >= 0.05 else max(0.0, 1.0 - (float(vt_score) * 20.0))
-    if vt_score is None:
-        w_model, w_vt = 1.0, 0.0
-    score = (w_model * safety_model + w_vt * safety_vt) / (w_model + w_vt)
-    return round(float(score) * 100.0, 2)
+
+    # In security, an average dilutes danger. If EITHER the ML model or VirusTotal 
+    # detects danger, the final score must reflect that maximum danger.
+    score = min(safety_model, safety_vt)
+    
+    return round(float(score) * 100.0)
 
 
 def predict_url(
